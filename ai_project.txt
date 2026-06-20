@@ -1,0 +1,264 @@
+% =========================
+% 1. START (MAIN)
+% =========================
+
+start :-
+    get_user_input(Name, Weight, Height, Dislikes),
+    calculate_bmi(Weight, Height, BMI),
+    bmi_category(BMI, Category),
+    print_header(Name, BMI, Category),
+    print_table_header,
+    generate_week(Category, Dislikes),
+    print_table_footer.
+
+
+% =========================
+% 2. USER INPUT
+% =========================
+
+get_user_input(Name, Weight, Height, Dislikes) :-
+    write('Enter your name: '), read(Name),
+    write('Enter your weight (kg): '), read(Weight),
+    write('Enter your height (cm): '), read(Height),
+    write('Enter foods you dislike (as a list): '), read(Dislikes).
+
+
+% =========================
+% 3. BMI CALCULATION
+% =========================
+
+calculate_bmi(Weight, HeightCm, BMI) :-
+    H is HeightCm / 100,
+    BMI is Weight / (H * H).
+
+bmi_category(BMI, 'Normal') :- BMI < 30.
+bmi_category(BMI, 'Mild Obesity') :- BMI >= 30, BMI =< 34.
+bmi_category(BMI, 'Moderate Obesity') :- BMI >= 35, BMI =< 39.
+bmi_category(BMI, 'Severe Obesity') :- BMI >= 40.
+
+
+% =========================
+% 4. PRINTING
+% =========================
+
+print_header(Name, BMI, Category) :-
+    nl,
+    write('Hello '), write(Name), write('!'), nl,
+    write('Your BMI is: '), write(BMI), nl,
+    write('Your condition is: '), write(Category), nl,
+    write('This is your personalized weekly diet plan'), nl,
+    nl,
+    write('======= WEEKLY DIET PLAN ======='), nl.
+
+print_table_header :-
+    write('---------------------------------------------------------------'), nl,
+    write('| Day       | Breakfast       | Lunch         | Dinner        |'), nl,
+    write('---------------------------------------------------------------'), nl.
+
+print_table_footer :-
+    write('---------------------------------------------------------------'), nl,
+    true.
+
+
+% =========================
+% 5. GENERATE WEEK
+% =========================
+
+generate_week(Category, Dislikes) :-%بروح لكل يوم بطبق لحالو
+    show_day('Sunday', 0, Category, Dislikes),
+    show_day('Monday', 1, Category, Dislikes),
+    show_day('Tuesday', 2, Category, Dislikes),
+    show_day('Wednesday', 3, Category, Dislikes),
+    show_day('Thursday', 4, Category, Dislikes),
+    show_day('Friday', 5, Category, Dislikes),
+    show_day('Saturday', 6, Category, Dislikes).
+
+
+% =========================
+% 6. SHOW DAY
+% =========================
+
+show_day(Day, Index, Category, Dislikes) :-
+    %بروح على داتا بيس 
+    meal(Category, breakfast, B),
+    meal(Category, lunch, L),
+    meal(Category, dinner, D),
+%بروح عشان يحذف الاشياء المكروهة 
+    remove_disliked(B, Dislikes, B2),
+    remove_disliked(L, Dislikes, L2),
+    remove_disliked(D, Dislikes, D2),
+
+    safe_pick(B2, Index, BF),
+    safe_pick(L2, Index, LU),
+    safe_pick(D2, Index, DI),
+
+    write('| '), write(Day), write(' | '),
+    write(BF), write(' | '),
+    write(LU), write(' | '),
+    write(DI), write(' |'), nl.
+
+
+% =========================
+% 7. REMOVE DISLIKED (RECURSION)
+% =========================
+
+remove_disliked([], _, []).%base case
+
+remove_disliked([Meal|T], Dislikes, Result) :-%بيطبقها بس اذا الراس ما تشابه مع العنصر المكروه
+    remove_disliked(T, Dislikes, R),
+    intersection(Meal, Dislikes, []),
+    Result = [Meal | R].
+
+remove_disliked([Meal|T], Dislikes, Result) :-%بيطبقها بس اذا الراس تشابه مع العنصر المكروه وبحذف راس
+    remove_disliked(T, Dislikes, Result),
+    intersection(Meal, Dislikes, [_|_]).%مش ضرورية بس لزيادة الفهم
+
+
+% =========================
+% 8. SAFE PICK
+% =========================
+
+safe_pick([], _, 'No meal').%% فعليا تستخدم في حالة الشخص حذف من اللست كل شي باعتبار انو كل شي مكروه عندو
+
+safe_pick(List, Index, Item) :-
+    length(List, Len),
+    Len > 0,
+    I is Index mod Len,
+    pick_item(I, List, Item).
+
+
+% =========================
+% 8.1 RECURSIVE PICK 
+% =========================
+
+pick_item(0, [H|_], H).
+
+pick_item(N, [_|T], X) :-
+    N > 0,
+    N1 is N - 1,
+    pick_item(N1, T, X).
+
+
+% =========================
+% 9. MEALS DATABASE
+% =========================
+
+meal('Mild Obesity', breakfast, [
+    [eggs,bread],
+    [yogurt,oats],
+    [cheese,bread],
+    [eggs,toast],
+    [oats,milk],
+    [yogurt,fruit],
+    [fava_beans,bread]
+]).
+
+meal('Mild Obesity', lunch, [
+    [chicken,rice,salad],
+    [fish,rice],
+    [meat,vegetables],
+    [chicken,potatoes],
+    [pasta,chicken],
+    [tuna,salad],
+    [rice,vegetables,meat]
+]).
+
+meal('Mild Obesity', dinner, [
+    [yogurt,cucumber],
+    [salad,cheese],
+    [fruit,yogurt],
+    [soup],
+    [toast,cheese],
+    [salad],
+    [yogurt,fruit]
+]).
+
+meal('Moderate Obesity', breakfast, [
+    [eggs,cucumber],
+    [oats],
+    [lowfat_yogurt],
+    [toast,cheese],
+    [egg,vegetables],
+    [lowfat_milk],
+    [fruit,yogurt]
+]).
+
+meal('Moderate Obesity', lunch, [
+    [chicken,salad],
+    [tuna,salad],
+    [meat,vegetables],
+    [chicken,vegetables],
+    [soup,chicken],
+    [fish,salad],
+    [tuna,vegetables]
+]).
+
+meal('Moderate Obesity', dinner, [
+    [lowfat_yogurt],
+    [soup],
+    [salad],
+    [fruit],
+    [yogurt,cucumber],
+    [vegetables],
+    [salad,yogurt]
+]).
+
+meal('Severe Obesity', breakfast, [
+    [lowfat_yogurt],
+    [egg,vegetables],
+    [lowfat_milk],
+    [cucumber,yogurt],
+    [fruit],
+    [egg],
+    [yogurt,cucumber]
+]).
+
+meal('Severe Obesity', lunch, [
+    [chicken,vegetables],
+    [chicken,salad],
+    [fish,vegetables],
+    [tuna,salad],
+    [chicken,broccoli],
+    [vegetables,chicken],
+    [soup,protein]
+]).
+
+meal('Severe Obesity', dinner, [
+    [soup],
+    [salad],
+    [lowfat_yogurt],
+    [vegetables],
+    [salad],
+    [soup],
+    [cucumber,yogurt]
+]).
+
+meal('Normal', breakfast, [
+    [eggs],
+    [oats],
+    [milk],
+    [cheese,bread],
+    [yogurt,fruit],
+    [eggs],
+    [oats,milk]
+]).
+
+meal('Normal', lunch, [
+    [chicken,rice],
+    [fish],
+    [meat],
+    [chicken,vegetables],
+    [fish,rice],
+    [tuna,salad],
+    [rice,vegetables]
+]).
+
+meal('Normal', dinner, [
+    [salad],
+    [yogurt],
+    [fruit],
+    [soup],
+    [toast,cheese],
+    [salad],
+    [yogurt,fruit]
+]).
